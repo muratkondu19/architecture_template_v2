@@ -16,15 +16,14 @@ final class HiveCacheManager extends CacheManager {
   @override
   Future<void> init({required List<CacheModel> cacheModels}) async {
     // Path belirtilmemişse sistem documents dizinini kullan
-    final documentPath = path ?? (await getApplicationDocumentsDirectory()).path;
-    // Hive'ın default dizinini ayarla
-    Hive.defaultDirectory = documentPath;
+    final documentPath =
+        path ?? (await getApplicationDocumentsDirectory()).path;
+    // Hive'ı initialize et
+    Hive.init(documentPath);
 
-    // Her cache model için Hive adapter'ını kayıt et
-    // Runtime type'ı string olarak kullanarak unique adapter isimleri oluştur
-    for (final cacheModel in cacheModels) {
-      Hive.registerAdapter('${cacheModel.runtimeType}', cacheModel.fromDynamicJson);
-    }
+    // Cache modelleri için özel bir işlem yapmaya gerek yok
+    // Hive 2.x'te adapter registration gerekmiyor
+    // Model'lar direkt olarak dynamic type ile saklanabilir
   }
 
   /// Hive database'deki tüm box'ları silen metod
@@ -32,6 +31,6 @@ final class HiveCacheManager extends CacheManager {
   /// Tüm cache verilerini kalıcı olarak siler
   @override
   Future<void> remove() async {
-    Hive.deleteAllBoxesFromDisk();
+    await Hive.deleteFromDisk();
   }
 }

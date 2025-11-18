@@ -8,6 +8,10 @@ abstract class CacheOperation<T extends CacheModel> {
   /// Constructor - const olarak tanımlanmış
   const CacheOperation();
 
+  /// Cache sistemini initialize eden metod
+  /// Bu metod cache kullanılmadan önce çağrılmalıdır
+  Future<void> initBox();
+
   /// Tek bir item'ı cache'e ekleyen metod
   /// @param item - Cache'e eklenecek model objesi
   void add(T item);

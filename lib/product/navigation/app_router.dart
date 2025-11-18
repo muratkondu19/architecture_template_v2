@@ -10,7 +10,7 @@ part 'app_router.gr.dart';
 /// AutoRouterConfig ile otomatik route oluşturma aktif edilir
 /// replaceInRouteName parametresi ile route isimlerindeki 'View' ve 'Route' kısımları değiştirilir
 @AutoRouterConfig(replaceInRouteName: AppRouter._replaceRouteName)
-final class AppRouter extends RootStackRouter {
+final class AppRouter extends $AppRouter {
   /// Route isimlerinde yapılacak değişiklikleri tanımlar
   /// 'View' -> 'Route' olarak değiştirilir
   static const _replaceRouteName = 'View,Route';

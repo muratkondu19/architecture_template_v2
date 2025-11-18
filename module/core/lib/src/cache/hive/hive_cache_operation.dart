@@ -7,22 +7,38 @@ import 'package:hive/hive.dart';
 /// Generic type kullanılarak type-safe cache operasyonları sağlar
 /// @param T - Cache'de saklanacak model tipi (CacheModel'dan türetilmiş olmalı)
 class HiveCacheOperation<T extends CacheModel> extends CacheOperation<T> {
-  /// Constructor - Hive box'ını initialize eder
+  /// Constructor - Box ismini belirler ama açmaz
   /// Generic type'ın string karşılığını box ismi olarak kullanır
-  HiveCacheOperation() {
-    _box = Hive.box<T>(name: T.toString());
+  HiveCacheOperation();
+
+  /// Hive box instance'ı - lazy loading ile açılır
+  /// İlk erişimde otomatik olarak açılır
+  Box<dynamic>? _box;
+
+  /// Box'ı sync olarak döndüren getter
+  /// Box henüz açılmamışsa hata fırlatır
+  Box<dynamic> get _safeBox {
+    if (_box == null || !_box!.isOpen) {
+      throw StateError('Box is not initialized. Call initBox() first.');
+    }
+    return _box!;
   }
 
-  /// Hive box instance'ı - cache verilerinin saklandığı container
-  /// Late initialization kullanılarak constructor'da initialize edilir
-  late final Box<T> _box;
+  /// Box'ı async olarak açan metod
+  /// Bu metod kullanılmadan önce çağrılmalıdır
+  @override
+  Future<void> initBox() async {
+    if (_box == null || !_box!.isOpen) {
+      _box = await Hive.openBox(T.toString());
+    }
+  }
 
   /// Tek bir item'ı Hive box'a ekleyen metod
   /// Item'ın ID'sini key olarak kullanır
   /// @param item - Cache'e eklenecek model objesi
   @override
   void add(T item) {
-    _box.put(item.id, item);
+    _safeBox.put(item.id, item);
   }
 
   /// Birden fazla item'ı toplu olarak Hive box'a ekleyen metod
@@ -30,14 +46,18 @@ class HiveCacheOperation<T extends CacheModel> extends CacheOperation<T> {
   /// @param items - Cache'e eklenecek model objelerinin listesi
   @override
   void addAll(List<T> items) {
-    _box.putAll(Map.fromIterable(items));
+    final itemMap = <String, T>{};
+    for (final item in items) {
+      itemMap[item.id] = item;
+    }
+    _safeBox.putAll(itemMap);
   }
 
   /// Hive box'daki tüm verileri temizleyen metod
   /// Uygulama reset işlemleri için kullanılır
   @override
   void clear() {
-    _box.clear();
+    _safeBox.clear();
   }
 
   /// ID'ye göre spesifik bir item'ı Hive box'dan getiren metod
@@ -45,7 +65,7 @@ class HiveCacheOperation<T extends CacheModel> extends CacheOperation<T> {
   /// @return - Bulunan model objesi veya null (bulunamazsa)
   @override
   T? get(String id) {
-    return _box.get(id);
+    return _safeBox.get(id) as T?;
   }
 
   /// Hive box'daki tüm item'ları döndüren metod
@@ -53,6 +73,6 @@ class HiveCacheOperation<T extends CacheModel> extends CacheOperation<T> {
   /// @return - Box'daki tüm geçerli model objelerinin listesi
   @override
   List<T> getAll() {
-    return _box.getAll(_box.keys).where((element) => element != null).cast<T>().toList();
+    return _safeBox.values.whereType<T>().toList();
   }
 }
